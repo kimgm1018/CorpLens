@@ -18,6 +18,9 @@
 - [에이전트 작업 규칙](AGENTS.md)
 - [자동화 운영 계획](docs/automation.md)
 - [ADR 0001: 분석 근거와 계산 책임](docs/adr/0001-analysis-evidence-and-calculation-boundary.md)
+- [4주 MVP 요구사항](docs/mvp-scope.md)
+- [데이터 실증 계획 및 기록 양식](docs/data-source-validation.md)
+- [재무지표 명세와 검증 기준](docs/financial-metrics.md)
 
 ## 시작 상태
 
