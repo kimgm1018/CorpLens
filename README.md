@@ -19,6 +19,7 @@
 - [자동화 운영 계획](docs/automation.md)
 - [ADR 0001: 분석 근거와 계산 책임](docs/adr/0001-analysis-evidence-and-calculation-boundary.md)
 - [ADR 0003: 기업 분석 정량지표 채택](docs/adr/0003-corporate-analysis-metric-set.md)
+- [ADR 0004: GitHub–Jira 개발 정보 연동](docs/adr/0004-github-jira-integration.md) — 앱 권한 승인 및 설치 검증 전 제안
 - [4주 MVP 요구사항](docs/mvp-scope.md)
 - [데이터 실증 계획 및 기록 양식](docs/data-source-validation.md)
 - [채택 재무지표 및 산식·검증 기준](docs/financial-metrics.md)
