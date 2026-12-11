@@ -18,12 +18,13 @@
 - [에이전트 작업 규칙](AGENTS.md)
 - [자동화 운영 계획](docs/automation.md)
 - [ADR 0001: 분석 근거와 계산 책임](docs/adr/0001-analysis-evidence-and-calculation-boundary.md)
+- [ADR 0003: 기업 분석 정량지표 채택](docs/adr/0003-corporate-analysis-metric-set.md)
 - [4주 MVP 요구사항](docs/mvp-scope.md)
 - [데이터 실증 계획 및 기록 양식](docs/data-source-validation.md)
-- [재무지표 명세와 검증 기준](docs/financial-metrics.md)
+- [채택 재무지표 및 산식·검증 기준](docs/financial-metrics.md)
 - [한국어 HWPX 보고서 생성 연동](docs/report-generation.md)
 - [파트별 API 명세 초안](docs/adr/api/README.md) — 구현 전 논리 계약이며 확정되지 않은 항목을 상태 태그로 표시합니다.
 
 ## 시작 상태
 
-저장소 초기 설정 단계입니다. 기술 스택, 데이터 제공처, 지표별 산식과 기준은 확정되는 대로 ADR 또는 설계 문서에 기록합니다.
+지표 집합과 기본 산식은 ADR 0003에서 채택했습니다. 실제 표본의 원계정 매핑, 계산 검산, 데이터 이용 조건 확인은 구현 전 검증 과제로 남아 있습니다. 기술 스택과 API 저장 계약 등 다른 미정 설계는 별도 문서에서 관리합니다.
