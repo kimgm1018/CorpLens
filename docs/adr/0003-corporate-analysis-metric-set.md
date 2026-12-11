@@ -10,8 +10,8 @@ CorpLens의 기존 지표 자료에는 일반 재무비율, 신용평가기관�
 
 ## 조사 근거
 
-1. 한국은행 「2024년 기업경영분석 결과(해설 및 통계편)」은 성장성·수익성·안정성 영역과 기업규모·업종별 주요 경영분석지표 및 작성 방법을 공개한다. [간행물](https://www.bok.or.kr/portal/bbs/P0000599/view.do?menuNo=200455&nttId=10094232)
-2. 한국은행 2024년 분석 결과는 매출액증가율·총자산증가율, 매출액영업이익률·세전순이익률, 부채비율·차입금의존도 등 이 영역의 실제 기업통계 지표를 보고한다. [요약 결과](https://www.bok.or.kr/portal/bbs/B0000501/view.do?menuNo=201264&nttId=10094231)
+1. 한국은행 「2024년 기업경영분석 결과(해설 및 통계편)」은 성장성·수익성·안정성 영역과 기업규모·업종별 주요 경영분석지표 및 작성 방법을 공개한다. 2025년 결과는 기준일 현재 통계편이 게시되었고 해설편은 별도 발간 예정이므로, 2024년 해설편을 확인 가능한 최신 상세 산식 참고로 사용한다. [2024 해설편](https://www.bok.or.kr/portal/bbs/P0000599/view.do?menuNo=200455&nttId=10094232)
+2. 최신 사용 현황은 2025년 연간 통계편과 연간 결과에서 확인했다. 2025년 통계는 매출액증가율·총자산증가율, 매출액영업이익률, 부채비율·차입금의존도 등 이 영역의 지표를 계속 보고한다. 이 수치는 비금융 영리법인 모집단의 집계 결과다. [2025 통계편](https://www.bok.or.kr/portal/bbs/P0000599/view.do?depth=200455&menuNo=200455&nttId=11065774&programType=newsData&relate=Y), [2025 연간 결과](https://www.bok.or.kr/portal/bbs/B0000501/view.do?depth=201264&menuNo=201264&nttId=11065773&oldMenuNo=201150&programType=newsData&relate=Y)
 3. 한국은행 연간 분석과 공개 공시·재무비율 자료에서 유동비율과 이자보상비율도 단기 유동성과 이자 상환 여력을 살피는 일반적인 지표로 사용된다. 각 기관의 분자·분모 정의는 완전히 같다고 가정하지 않고 CorpLens 산식 기준을 명시한다.
 4. Open DART는 사업보고서 제출 상장사 및 일부 주요 비상장사의 정기보고서 재무제표를 제공한다. 재무 원계정은 조회 가능하지만 차입금·사채·이자비용의 세부 매핑은 주석과 표본 응답 검증이 필요하다. [Open DART 소개](https://opendart.fss.or.kr/intro/main.do)
 5. 일반 재무비율이 분석 목적에 유용하다는 사실과 특정 신용등급/대출 판단에 쓸 경계값의 정당성은 별개다. IFRS가 관리성과 지표에 관한 논의에서 비율의 구성요소 및 전체 비율에 대한 투명성 필요성을 설명하며 단일 표준 산식이 없는 현실도 드러낸다. [IASB 자료](https://www.ifrs.org/content/dam/ifrs/meetings/2019/december/asaf/ap1-agenda-consultation.pdf)
@@ -58,8 +58,9 @@ CorpLens의 기존 지표 자료에는 일반 재무비율, 신용평가기관�
 
 ## 참고 자료
 
-- 한국은행, [2024년 기업경영분석 결과(해설 및 통계편)](https://www.bok.or.kr/portal/bbs/P0000599/view.do?menuNo=200455&nttId=10094232)
-- 한국은행, [2024년 기업경영분석 결과 요약](https://www.bok.or.kr/portal/bbs/B0000501/view.do?menuNo=201264&nttId=10094231)
+- 한국은행, [2024년 기업경영분석 결과(해설 및 통계편)](https://www.bok.or.kr/portal/bbs/P0000599/view.do?menuNo=200455&nttId=10094232) — 확인 가능한 최신 상세 산식 해설
+- 한국은행, [2025년 기업경영분석 결과(통계편)](https://www.bok.or.kr/portal/bbs/P0000599/view.do?depth=200455&menuNo=200455&nttId=11065774&programType=newsData&relate=Y)
+- 한국은행, [2025년 연간 기업경영분석 결과](https://www.bok.or.kr/portal/bbs/B0000501/view.do?depth=201264&menuNo=201264&nttId=11065773&oldMenuNo=201150&programType=newsData&relate=Y)
 - 금융감독원, [Open DART 서비스 소개](https://opendart.fss.or.kr/intro/main.do)
 - IFRS Foundation, [IASB Agenda Consultation: financial ratios discussion](https://www.ifrs.org/content/dam/ifrs/meetings/2019/december/asaf/ap1-agenda-consultation.pdf)
 - CorpLens, [재무지표 채택 및 산식](../financial-metrics.md), [데이터 출처 및 API 채택안](../data-source-validation.md)
