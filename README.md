@@ -21,6 +21,7 @@
 - [4주 MVP 요구사항](docs/mvp-scope.md)
 - [데이터 실증 계획 및 기록 양식](docs/data-source-validation.md)
 - [재무지표 명세와 검증 기준](docs/financial-metrics.md)
+- [한국어 HWPX 보고서 생성 연동](docs/report-generation.md)
 
 ## 시작 상태
 
