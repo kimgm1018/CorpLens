@@ -27,7 +27,7 @@ Open DART의 재무정보는 XBRL 정기보고서를 제출한 상장회사와 �
 
 ### 기업 식별
 
-- 고유번호 파일: [공식 가이드](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019003). corp_code, corp_name, stock_code, modify_date를 색인한다. 종목코드로 회사 후보를 찾은 뒤 corp_code를 내부 기준 키로 사용한다.
+- 고유번호 파일: [공식 가이드](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019018). corp_code, corp_name, stock_code, modify_date를 색인한다. 종목코드로 회사 후보를 찾은 뒤 corp_code를 내부 기준 키로 사용한다.
 - 기업개황: GET https://opendart.fss.or.kr/api/company.json
 - 요청: crtfc_key, corp_code
 - 주요 응답: corp_code, corp_name, corp_name_eng, stock_name, stock_code, ceo_nm, corp_cls, jurir_no, bizr_no, adres, induty_code, est_dt, acc_mt
