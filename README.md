@@ -22,6 +22,7 @@
 - [데이터 실증 계획 및 기록 양식](docs/data-source-validation.md)
 - [재무지표 명세와 검증 기준](docs/financial-metrics.md)
 - [한국어 HWPX 보고서 생성 연동](docs/report-generation.md)
+- [파트별 API 명세 초안](docs/adr/api/README.md) — 구현 전 논리 계약이며 확정되지 않은 항목을 상태 태그로 표시합니다.
 
 ## 시작 상태
 
