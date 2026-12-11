@@ -23,7 +23,7 @@
 | 재무 정규화·지표 계산 | [02-financial-analysis-api.md](02-financial-analysis-api.md) | 계정 정규화 입력, 산식 실행, 결과·상태·출처 반환 | **보완 필요** |
 | 공시 검색·근거 | [03-disclosure-evidence-api.md](03-disclosure-evidence-api.md) | 공시 검색, 원문 참조, 근거 위치와 인용 검증 | **보완 필요** |
 | Agent 분석 | [04-agent-analysis-api.md](04-agent-analysis-api.md) | 검증된 수치·근거를 바탕으로 분석 초안 생성 | **미정** |
-| 보고서 | [05-report-api.md](05-report-api.md) | 검증된 분석 결과를 보고서로 출력하고 조회. 출력 형식 미확정 | **미정** |
+| 보고서 | [05-report-api.md](05-report-api.md) | 검증된 분석 결과로 HWPX 초안 생성·조회. MCP 연동/전달 방식 보완 필요 | **보완 필요** |
 | 분석 조회·사람 검토 | [06-analysis-query-review-api.md](06-analysis-query-review-api.md) | 기업·기간·회계 범위와 결과 조회, MVP 검토 기록 후보 | **보완 필요** |
 
 ## 공통 미결정 사항

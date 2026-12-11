@@ -1,6 +1,7 @@
 # CorpLens API 명세 초안 검토
 
 - 범위: `docs/adr/api/` 읽기 전용 검토. 저장소 파일과 Notion은 수정하지 않았다.
+- 후속 맥락: 이 검토는 PR #4 생성 전 기본 브랜치 기준이다. 이후 기본 브랜치에 HWPX 보고서 도구 채택(PR #3)이 반영되어, 아래 B1의 보고서 형식 충돌은 해소됐다. 현재 결정은 `docs/report-generation.md`와 `docs/adr/api/05-report-api.md`를 따른다.
 - 대조 문서: `AGENTS.md`, `docs/data-source-validation.md`, `docs/financial-metrics.md`, `docs/mvp-scope.md`, `docs/adr/0001-analysis-evidence-and-calculation-boundary.md`, `README.md`
 - Notion: 이 세션의 Notion MCP는 인증되지 않았다. 페이지 내용은 같은 작업에서 코디네이터가 2026-12-11에 읽기 전용으로 조회한 결과를 프로젝트 문서와 대조했다. 허브 페이지 본문은 조회되지 않았다.
 
@@ -10,12 +11,13 @@
 
 ## Blocking
 
-### B1. 보고서 출력 형식이 저장소 MVP와 Notion 기록 사이에서 충돌한다
+### B1. [해소됨] 보고서 출력 형식이 당시 저장소 MVP와 Notion 기록 사이에서 충돌한다
 
 - 위치: `docs/adr/api/05-report-api.md` 「확정된 계약 원칙」, 「미결정」; `docs/adr/api/README.md` 파트 표 보고서 행
 - 근거: `docs/mvp-scope.md` MVP-05는 HTML 출력을 우선 검토한다고 적는다. `README.md`는 이후 Notion·한글·Word 내보내기를 검토한다고 적는다. 같은 CreditPilot 하위 페이지 `08. 보고서 자동화`는 2026-12-11 기록에서 한국어 보고서 기본 출력을 HWPX로 두고, `korean-report-hwpx`를 CorpLens에 적용한다고 적는다. 연동 구현은 아직 시작 전이다.
 - 영향: Notion `12. API 명세 및 ERD`에 HTML만 올리면 같은 프로젝트 공간의 보고서 기록과 어긋난다. HTML을 확정으로 바꾸면 MVP-05의 “우선 검토”와 어긋난다.
 - 제안: 05와 README에 저장소 기준은 HTML 우선 검토이고, Notion 08의 HWPX 적용 기록과 아직 맞춰지지 않았다고 적는다. 형식은 **미정** 또는 **보완 필요**로 유지한다. Word·Notion 내보내기는 MVP 후속 후보라는 `mvp-scope.md` 문구를 유지한다. 형식을 하나로 확정하지 않는다.
+- 후속 반영: PR #3에서 HWPX 출력과 `korean-report-hwpx` MCP 도구 방향이 채택됐다. 이번 충돌 해결에서 보고서 API 문서를 HWPX에 맞췄으며, CorpLens 실제 연동과 템플릿 검증은 미완료로 남겼다.
 
 ### B2. 공시 목록과 공시 검색의 소유 파트가 겹친다
 
