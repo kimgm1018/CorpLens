@@ -2,7 +2,8 @@
 
 - 상태: 초안
 - 적용 범위: 출처가 추적되는 재무 입력을 정규화하고 승인된 산식으로 계산
-- 내부 API 경로/메서드 및 영속성: **미정**
+- 내부 API 경로/메서드: [v1 요청·응답 계약 기준안](#내부-v1-요청응답-계약-기준안)
+- 영속성 구현: [ADR 0009](../0009-modular-monolith-api-architecture.md)의 기준안, 아직 미구현
 - 기능 명세 연결: [지표 탐색·비교 UI](../../functional-spec-draft.md#4-지표-탐색비교-ui)
 - API 구현 상태: **미구현 (초안)**. 아래 산식/결과 상태의 원칙 채택과 실행 가능한 계산 엔드포인트 구현은 서로 다른 상태다.
 
@@ -13,6 +14,51 @@
 | 재무 입력 정규화 | 원계정값을 검토된 내부 계정 매핑과 공통 기간·단위 표현으로 변환 | 기업, 접수번호, 보고서/연도, `CFS`/`OFS`, 원계정 ID/명, 원값, 통화·단위, 기간 | 정규화 입력, 변환 내역, 매핑 버전, 누락/보류 사유 | **보완 필요** |
 | 지표 계산 | 출처가 연결된 정규화 입력 참조를 사용해 지표를 결정론적으로 계산 | 정규화 입력 참조, 기간, 회계 범위, 지표 ID 목록 | `metric_id`, `formula_version`, `value`, `unit`, `display_precision`, `period_start`, `period_end`, `fiscal_year`, `fs_scope`, `status`, `status_reason`, `inputs[]`, `source`, `mapping_version`, `calculated_at` | **보완 필요** |
 | 계산 결과 조회 | 기존 계산 결과와 재현에 필요한 계보 조회 | 임시 논리 참조 또는 기업·기간·범위 조건 | 계산 결과 객체와 원본 연결 정보 | **미정** |
+
+## 내부 v1 요청·응답 계약 기준안
+
+계산 엔드포인트는 호출자가 제출한 수치를 입력으로 받지 않는다. 요청은 기업·연도·회계범위·선택 접수번호 등 원자료 참조만 전달한다. 결과는 서버가 확인한 원자료와 승인 매핑·산식 버전으로 결정론적으로 계산한다.
+
+| Method | 경로 | 요청 | 성공 응답 | 실패/상태 |
+|---|---|---|---|---|
+| `POST` | `/api/v1/finance/normalizations` | `{analysis_id}` | `200 {normalization_id,mapping_version,status,input_count,unmapped_accounts[]}` | 분석 snapshot은 서버가 선택한 `rcept_no`/범위에 고정; 원자료 없음 `404`; 미매핑은 정상 `200 MAPPING_PENDING` |
+| `POST` | `/api/v1/finance/metric-calculations` | `{analysis_id,metric_ids[]?}` | `200 {analysis_id,results[]}` | 미수집 snapshot은 `409 SOURCE_DATA_NOT_READY`; caller가 숫자나 다른 receipt를 지정할 수 없음; 입력 누락/계산 불가는 각 결과 상태 |
+| `GET` | `/api/v1/finance/metric-results` | `analysis_id`, `metric_ids?`, `limit`, `offset` | `{items:[MetricResult],limit,offset,total}` | 결과가 없으면 `200 items=[]`; CFS 부재는 analysis `availability`로 반환 |
+
+### MetricResult 계약
+
+```json
+{
+  "metric_id": "LIQ-01",
+  "formula_version": "1.0.0",
+  "value": "125.50",
+  "unit": "percent",
+  "display_precision": 2,
+  "period_start": "2025-01-01",
+  "period_end": "2025-12-31",
+  "fiscal_year": 2025,
+  "fs_scope": "CFS",
+  "status": "COMPUTED",
+  "status_reason": null,
+  "inputs": [
+    {"account_id":"ifrs-full_CurrentAssets","account_nm":"유동자산","raw_value":"1000000000","normalized_value":"1000000000","unit":"KRW","period":"2025-12-31","source_row_id":"<uuid>"},
+    {"account_id":"ifrs-full_CurrentLiabilities","account_nm":"유동부채","raw_value":"796812749","normalized_value":"796812749","unit":"KRW","period":"2025-12-31","source_row_id":"<uuid>"}
+  ],
+  "source": {"provider":"OPEN_DART","corp_code":"00126380","rcept_no":"20260310002820","reprt_code":"11011","collected_at":"2026-12-01T00:00:00Z"},
+  "mapping_version":"approved-2025.1",
+  "calculated_at":"2026-12-14T00:00:00Z"
+}
+```
+
+`value`는 JSON decimal 문자열로 반환해 이진 부동소수점 직렬화로 인한 정밀도 손실을 피한다. 계산 불가 예시는 같은 응답 구조에서 `value: null`, `status: "INPUT_MISSING"` 또는 `"MAPPING_PENDING"`, 안정적인 기계용 `status_reason`을 반환한다. 사유 코드는 새 금융 판단 기준을 만들지 않으며 [재무지표 산식](../../financial-metrics.md)의 예외 범주를 코드화한다.
+
+| MVP 지표 | API 결과 기준 |
+|---|---|
+| `LIQ-01`, `LEV-01`, `PROF-01`, `GROW-01`, `GROW-02` | 표본 baseline 범위에 대해 계산·회귀 검증 가능. 비교 불가 조건은 해당 상태로 반환 |
+| `LEV-02`, `COVER-01` | 산식/범위는 ADR 0007에 따름. 기업별 승인 계정 매핑 전에는 `MAPPING_PENDING`, `value=null` |
+| `EFF-01` | `NOT_IMPLEMENTED`; 계산 완료 값을 반환하지 않음 |
+
+정규화와 지표 결과는 원행 ID와 수집 run을 따라 원 공시까지 재현 가능해야 한다. 여러 원행 합산이나 계정 선택은 승인된 mapping rule만 허용한다. 여러 상태 조건이 동시에 발생하면 매핑 미승인 → 필수 입력 누락 → 산출 불가 → 계산 가능 상태에서의 비교/해석 주의 순으로 결과 원인을 대표한다. 세부 경계 사례는 표본·회귀 테스트로 고정한다.
 
 ## 우선 검증 지표
 
@@ -31,18 +77,19 @@
 
 위 지표 선택과 기본 산식은 결정되었다. 계산 API 전체 계약, XBRL 원계정 매핑, 예외 상태의 기계 표현, 허용오차, 반올림 방식은 **보완 필요**다. 총자산회전율은 후속 구현이며 MVP 첫 계산 묶음에서 제외한다. 종합점수·신용등급·부도확률 API는 MVP 범위 밖이다. **확정**
 
-## 결과 상태 후보
+## 계산 상태 enum
 
-| 상태 | 의미 | 상태 태그 |
+| API enum | 의미 | 도메인 정책 상태 |
 |---|---|---|
-| 계산완료 | 입력 검증과 산식 계산 완료 | **보완 필요** |
-| 계산불가 | 0 분모 등 산출 정의상 계산할 수 없음 | **보완 필요** |
-| 입력누락 | 필요한 계정값이 제공되지 않음 | **보완 필요** |
-| 매핑보류 | 원계정과 내부 계정의 대응이 승인되지 않음 | **보완 필요** |
-| 비교주의 | 기간·부호·비교 가능성 제약이 있음 | **보완 필요** |
-| 해석주의 | 값은 계산 가능하나 통상적 해석을 제한해야 함 | **보완 필요** |
+| `COMPUTED` | 입력 검증과 산식 계산 완료 | **확정** |
+| `INCALCULABLE` | 0 분모 등 산출 정의상 계산 불가 | **확정** |
+| `INPUT_MISSING` | 필요한 계정값/기간 없음 | **확정** |
+| `MAPPING_PENDING` | 원계정과 내부 계정의 승인된 대응 없음 | **확정** |
+| `COMPARE_CAUTION` | 계산값 비교의 기간·부호·재작성 제약 | **확정** |
+| `INTERPRET_CAUTION` | 값은 계산 가능하나 통상 해석 제한 | **확정** |
+| `NOT_IMPLEMENTED` | 제품 후속 지표로 산식 실행이 제공되지 않음 | **확정 범위** |
 
-상태의 의미와 결측을 0으로 대체하지 않는 원칙은 **확정**이다. 기계 판독용 코드와 상태별 API 동작은 **보완 필요**다.
+이 enum은 전송 계약 기준안이며 금융 해석 상태를 새로 정의하지 않는다. `NOT_IMPLEMENTED`는 현재 MVP 핵심 7개 외의 후속 지표 표시를 위한 상태다. 결측을 0으로 대체하지 않는다. **확정**
 
 ## 기능 명세 연결과 화면 예상 결과
 
@@ -54,7 +101,7 @@
 | 연도별 비교 집합 `S` 조회 | 같은 기업·`fs_scope`에서 비교할 연도·지표를 함께 조회 | 연도별 지표와 비교 가능성 상태 표시 | 전기 0·음수, 기간 길이 차이, 재작성 등은 정의된 상태와 이유로 표현 | **보완 필요** | **미구현 (초안)** |
 | CFS/OFS 또는 기업/연도 변경 | 변경된 맥락으로 다시 조회·계산 | 결과의 기간·범위가 변경된 선택과 일치 | CFS/OFS 혼합이나 자동 대체 금지; 이전 결과를 다른 맥락의 결과로 재사용 금지 | 원칙 **확정** / API 계약 **보완 필요** | **미구현 (초안)** |
 
-`metric_status`의 영문 enum 및 HTTP 응답 상태와의 관계는 아직 정의하지 않는다. 계산불가/입력누락은 계산 요청 자체가 성공한 도메인 결과일 수 있으므로, HTTP 오류 매핑을 도메인 상태와 분리해 결정한다.
+`metric.status`의 영문 enum은 [API 공통 계약](README.md#상태-enum)을 사용한다. 계산불가/입력누락은 요청 자체가 정상 처리된 도메인 결과일 수 있으므로 HTTP 오류와 분리한다.
 
 ## 예외와 상태 연결
 
@@ -73,16 +120,16 @@
 | CFS/OFS, 통화 또는 단위 불일치 | 매핑보류 | 한 분석·계산에서 범위를 혼합하지 않고 단위 변환은 내역 보존 | **보완 필요** |
 | 정정 공시 | 입력 재선정 필요 | 접수번호와 원본 버전을 연결하고 기존 결과를 덮지 않음 | **보완 필요** |
 
-새 상태 이름이나 분류 규칙은 추가하지 않는다. 예외 상태의 기계 코드와 복합 상황 우선순위는 **보완 필요**다.
+새 상태 이름이나 분류 규칙은 추가하지 않는다. 복합 상황에서 대표 사유는 ADR 0009 우선순위를 적용하고, 다른 발견 사유는 `warnings[]`에 함께 남긴다.
 
 ## 계산 계약 원칙
 
 - 기업·기간·통화·단위·회계 범위를 일치시키고 한 분석·계산에서 연결/별도 값을 혼합하지 않는다. **보완 필요**
 - 내부 정밀도를 유지하고 표시 단계에서 반올림하며 산식 버전을 결과에 기록한다. **보완 필요**
 - 결과에는 `inputs[]`(원 계정 ID·명, 원값·정규화값, 단위·기간), `source`(제공처, `corp_code`, `rcept_no`, 보고서 코드, 수집시각), `mapping_version`을 연결한다. **보완 필요**
-- 결과에는 `metric_id`, `formula_version`, `value`, `unit`, `display_precision`, `period_start`, `period_end`, `fiscal_year`, `fs_scope`, `status`, `status_reason`, `calculated_at`을 둔다. 필드 의미는 정의되어 있으나 저장 표현과 식별자 형식은 **보완 필요**
+- 결과에는 `metric_id`, `formula_version`, decimal 문자열 또는 null `value`, `unit`, `display_precision`, `period_start`, `period_end`, `fiscal_year`, `fs_scope`, `status`, `status_reason`, `calculated_at`을 둔다. 내부 저장은 decimal/numeric 정밀도 사용을 기준으로 한다.
 - 지표별 허용오차, 정밀도/반올림, 매핑 승인 워크플로와 계산 결과의 저장/재계산 정책은 **보완 필요**
-- 산출불가 결과를 HTTP 오류로 표현할지 정상 응답의 도메인 상태로 반환할지 **미정**
+- 계산 불가·입력 누락 결과는 HTTP 200 응답 안의 도메인 상태로 반환한다. **확정 기준안**
 - 계산 API는 원본과 정규화된 입력 참조를 사용하며, 출처 연결이 없는 호출자 제공 숫자를 검증된 결과로 반환하지 않는다. **보완 필요**
 - LLM은 지표값을 계산하거나 보완하지 않는다. **확정**
 

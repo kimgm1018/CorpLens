@@ -25,6 +25,7 @@
 - [채택 재무지표 및 산식·검증 기준](docs/financial-metrics.md)
 - [한국어 HWPX 보고서 생성 연동](docs/report-generation.md)
 - [파트별 API 명세 초안](docs/adr/api/README.md) — 구현 전 논리 계약이며 확정되지 않은 항목을 상태 태그로 표시합니다.
+- [ADR 0009: MVP 내부 API와 백엔드 구조](docs/adr/0009-modular-monolith-api-architecture.md) — FastAPI 모듈형 모놀리스, 모듈 책임, 실행·저장·검증 기준안
 
 ## 시작 상태
 

@@ -4,69 +4,96 @@
 - 적용 범위: 서비스 계정 가입, 로그인, 로그아웃, 현재 인증 사용자 확인
 - 인증 API 기능 범위: **확정**
 - 사용자 식별자: 서버가 발급하는 UUID 사용 **확정**
-- 세션 만료 목표: 약 10분 **보완 필요** (정확한 만료 시점·정책 미정)
-- 저장 구조와 인증/인가 구현 방식: **미정**
+- 세션 만료: 마지막 인증 활동 기준 유휴 10분, refresh 없음 (v1 기본안)
+- 인증 구현: 서버측 opaque session + HttpOnly cookie + CSRF (v1 기본안)
 
-이 문서는 논리 API 초안이다. 아래 경로는 REST 방식의 후보이며 API 공통 prefix/version, 프레임워크 결정에 따라 조정할 수 있다.
+세부 요청·응답과 보안 조건은 아래 내부 v1 계약 기준안을 따른다. 실행 가능한 인증 라우트는 아직 구현되지 않았다.
 
 ## API 목록
 
-| API | 후보 경로·방식 | 요청 초안 | 응답 초안 | 상태 |
+| API | v1 경로·방식 | 요청 초안 | 응답 초안 | 상태 |
 |---|---|---|---|---|
-| 회원가입 | `POST /auth/signup` | 이메일, 비밀번호, 비밀번호 확인(서버 저장 필드 아님). 형식·정책 미정 | 서버 발급 `user_id` (UUID), 가입 상태. 자동 세션 생성 여부 미정 | **보완 필요** |
-| 로그인 | `POST /auth/login` | 이메일, 비밀번호 | `user_id` (UUID), 인증 성공 상태, 만료 예정 시각. 세션 토큰 전달 방식 미정 | **보완 필요** |
-| 로그아웃 | `POST /auth/logout` | 현재 유효한 세션 인증 | 로그아웃 처리 상태. 현재 세션만 종료하는 안은 **제안** | **보완 필요** |
-| 현재 사용자 확인 | `GET /auth/me` | 현재 유효한 세션 인증 | `user_id` (UUID), 최소 사용자 프로필. 프로필 필드 미정 | **보완 필요** |
-| 비밀번호 재설정 요청 | `POST /auth/password-reset-requests` (후보) | 이메일 | 계정 존재와 무관하게 동일한 접수 결과. 메일 발송 여부를 직접 노출하지 않는 안 | **미정**; 이메일 확인·발송 정책 결정 필요 |
-| 비밀번호 재설정 완료 | `POST /auth/password-resets` (후보) | 일회용 토큰, 새 비밀번호 | 변경 완료 상태; 재설정 후 기존 세션 전부 폐기하는 안 | **미정**; 토큰 형식·만료 미정 |
-| 비밀번호 변경 | `PUT /auth/me/password` (후보) | 현재 비밀번호, 새 비밀번호 | 변경 완료 상태; 다른 세션 폐기·현재 세션 유지 안 | **미정**; 비밀번호 정책 미정 |
-| 회원 탈퇴 | `DELETE /auth/me` (후보) | 재인증 정보와 명시적 탈퇴 확인 | 계정 접근 차단, 세션 폐기 결과; 사용자 생성 자료의 처리 결과 미정 | **미정**; 보존 정책 사용자 결정 대기 |
+| CSRF 토큰 | `GET /api/v1/auth/csrf` | 없음 | token 및 CSRF cookie | v1 기준안 |
+| 회원가입 | `POST /api/v1/auth/signup` | 이메일·비밀번호·확인값 | UUID 사용자와 ACTIVE 상태, session 없음 | v1 기준안 |
+| 이메일 확인 요청 | `POST /api/v1/auth/email-verification-requests` | 이메일 | 설정 시 `202`; 계정 존재와 무관한 동일 응답 | 메일 provider 설정 전 비활성 |
+| 이메일 확인 완료 | `POST /api/v1/auth/email-verifications` | 1회 token | `204`; `email_verified_at` 기록 | 메일 provider 설정 전 비활성 |
+| 로그인 | `POST /api/v1/auth/login` | 이메일·비밀번호 | UUID·만료시각 및 HttpOnly session cookie | v1 기준안 |
+| 로그아웃 | `POST /api/v1/auth/logout` | 세션·CSRF | 현재 세션 폐기 | v1 기준안 |
+| 현재 사용자 확인 | `GET /api/v1/auth/me` | 세션 | UUID 및 최소 프로필 | v1 기준안 |
+| 비밀번호 재설정 요청 | `POST /api/v1/auth/password-reset-requests` | 이메일 | 메일 활성 시 계정 무관 접수 결과 | 메일/소유 확인 준비 전 비활성 |
+| 비밀번호 재설정 완료 | `POST /api/v1/auth/password-resets` | 1회 token·새 암호 | 암호 변경·전체 세션 폐기 | v1 기준안, 이메일 게이트 |
+| 비밀번호 변경 | `PUT /api/v1/auth/me/password` | 현재·새 암호 | 암호 변경·현재 외 세션 폐기 | v1 기준안 |
+| 회원 탈퇴/계정 비활성화 | `DELETE /api/v1/auth/me` | 현재 암호·명시 확인 | 계정 disabled·전체 세션 폐기 | 데이터 보존은 미정 |
 
-후보 경로와 메서드는 API 소비 흐름을 논의하기 위한 초안이며 확정된 라우트가 아니다. **보완 필요** 기존 서비스에서 요구한 페이지 이동 API는 이 범위에 넣지 않는다.
+## 내부 v1 인증 API 계약 기준안
 
-## 식별자·세션 계약
+모든 경로는 `/api/v1` prefix를 포함한다. 응답과 cookie는 별개다. 세션 token은 JSON body에 절대 반환하지 않는다.
 
-| 항목 | 현재 제안 | 상태 |
-|---|---|---|
-| 사용자 ID | 가입 성공 시 서버가 UUID를 발급하고, 내부 사용자 참조 키로 사용 | **확정** |
-| UUID 버전/생성 라이브러리/표현 형식 | 구현 표준 결정 후 선택 | **미정** |
-| 세션 유효 기간 | 약 10분을 초기 목표로 삼음 | **보완 필요** |
-| 만료 기준 | 로그인 시각부터의 절대 만료인지, 마지막 활동 기준 비활성 만료인지 | **미정** |
-| 세션 갱신·refresh token | 동작과 갱신 허용 여부 미정 | **미정** |
-| 세션 식별자/토큰 형식과 보관 위치 | UUID인지 opaque token인지, cookie 또는 Authorization 헤더인지 결정 필요 | **미정** |
-| 가입 직후 로그인 처리 | 가입 후 자동 세션 발급 여부와 이메일/추가 인증 필요성 | **미정** |
+| Method | 경로 | 인증 | 요청 | 성공 | 오류/상태 |
+|---|---|---|---|---:|---|
+| `GET` | `/api/v1/auth/csrf` | 없음 또는 세션 | 없음 | `200 {csrf_token}`와 CSRF cookie | 각 토큰은 세션 로그인 시 교체 |
+| `POST` | `/api/v1/auth/signup` | 없음 + CSRF | `{email,password,password_confirmation}` | `201 {user_id,status:"ACTIVE"}`; session 발급 없음 | 필드 오류 `422`; 가입 충돌 `409 SIGNUP_CONFLICT` (계정 존재를 직접 설명하지 않는 문구) |
+| `POST` | `/api/v1/auth/email-verification-requests` | 없음 + CSRF | `{email}` | mail 활성 시 `202 {message}`; 주소 존재와 무관한 동일 응답 | mail 미설정 `503 FEATURE_UNAVAILABLE` |
+| `POST` | `/api/v1/auth/email-verifications` | 없음 + CSRF | `{token}` | `204`; 일회용 token을 소비하고 주소 확인시각 저장 | token invalid/expired/reused `422 INVALID_VERIFICATION_TOKEN` |
+| `POST` | `/api/v1/auth/login` | 없음 + CSRF | `{email,password}` | `200 {user_id,expires_at,csrf_token}` + `Set-Cookie` | 계정 미존재/비밀번호 오류 모두 `401 INVALID_CREDENTIALS` |
+| `POST` | `/api/v1/auth/logout` | 세션 + CSRF | 빈 객체 | `204`; 세션 revoke 및 cookie 만료 | 세션 만료/폐기 `401` |
+| `GET` | `/api/v1/auth/me` | 세션 | 없음 | `200 {user_id,email,status,created_at,expires_at}` | 만료/폐기 `401` |
+| `POST` | `/api/v1/auth/password-reset-requests` | 없음 + CSRF | `{email}` | 메일 설정/소유확인 활성 시 `202 {message}`; 계정 여부와 무관한 동일 메시지 | 기능 비활성 환경은 `503 FEATURE_UNAVAILABLE`; 실제 발송을 가장하지 않음 |
+| `POST` | `/api/v1/auth/password-resets` | reset token + CSRF | `{token,new_password}` | `204`; 토큰 1회 소비, 전체 세션 폐기 | 무효/만료/재사용 `422 INVALID_RESET_TOKEN` |
+| `PUT` | `/api/v1/auth/me/password` | 세션 + CSRF | `{current_password,new_password}` | `204`; 다른 세션 폐기, 현재 세션 유지 | 현재 암호 불일치 `401`; 형식 오류 `422` |
+| `DELETE` | `/api/v1/auth/me` | 세션 + CSRF | `{current_password,confirmation:"DELETE"}` | `204`; 계정 disabled, 전 세션 폐기 | 암호 불일치 `401`; 보존·삭제 행위는 현재 응답에서 확정하지 않음 |
 
-세션 만료는 서버가 검증해야 하며, 만료된 세션은 인증된 요청에 사용할 수 없다. **보완 필요** 만료 세션의 HTTP 상태 코드와 공통 오류 본문은 API 공통 오류 계약에서 정한다. **미정**
+### 인증 예시
 
-## 기능 명세 연결과 예상 결과
+`POST /api/v1/auth/signup`
 
-| 기능 | 예상 결과 | 실패/보안 결과 | 문서 상태 | 구현 상태 |
-|---|---|---|---|---|
-| 회원가입 | UUID 사용자 ID와 생성 완료 상태 반환. 기능 초안은 이메일·비밀번호 입력을 제안 | 이메일 중복 응답은 계정 존재 노출 정책이 정해질 때까지 고정하지 않음; 정책 오류는 필드별 사유가 필요 | **보완 필요** | **미구현 (초안)** |
-| 로그인 | 성공한 사용자 UUID와 세션 만료 예정 시각 반환 | 계정 미존재와 비밀번호 오류는 일반 인증 실패로 통합하는 안; HTTP 코드 미정 | **보완 필요** | **미구현 (초안)** |
-| 로그아웃 | 현재 세션을 사용할 수 없게 하고 성공 결과 반환 | 만료/이미 폐기된 세션의 멱등 처리와 HTTP 응답 미정 | **보완 필요** | **미구현 (초안)** |
-| 비밀번호 재설정 | 요청 단계는 이메일 존재와 무관하게 같은 외부 메시지; 완료 단계는 1회 토큰 확인 후 변경 | 이메일 제공 전 기능 비활성; 잘못됨/만료/재사용 토큰은 비밀 정보 없이 실패 | **미정** | **미구현 (초안)** |
-| 비밀번호 변경 | 현재 비밀번호를 재확인한 뒤 새 비밀번호 저장 | 인증 실패 시 변경하지 않음; 세션 유지 정책은 제안 상태 | **미정** | **미구현 (초안)** |
-| 회원 탈퇴 | 즉시 로그인 차단 및 전체 세션 무효화 | 사용자 분석·보고서 삭제/유예/비식별 보존 선택은 아직 결정되지 않아 응답 계약 미정 | **미정** | **미구현 (초안)** |
-| 현재 사용자 확인 | 유효 세션의 UUID 및 최소 프로필 반환 | 세션 만료/폐기 시 인증 실패. 화면에서는 재로그인 흐름으로 연결 | **보완 필요** | **미구현 (초안)** |
+```json
+{"email":"user@example.com","password":"a-long-passphrase","password_confirmation":"a-long-passphrase"}
+```
 
-위 결과는 기능 문서의 사용자 흐름과 Cursor 토의 제안을 반영한 논리 계약이다. 세션 유휴 만료 약 10분, 재설정 메일 제공 시 이메일 소유 확인, 탈퇴 후 사용자 생성 자료 정책은 사용자 승인 전 **미정**이며 HTTP status/error code도 공통 계약에서 정한다.
+```json
+{"user_id":"550e8400-e29b-41d4-a716-446655440000","status":"ACTIVE"}
+```
 
-## 입력·오류와 보안 미결정
+`POST /api/v1/auth/login`의 JSON response:
 
-| 항목 | 상태 | 비고 |
-|---|---|---|
-| 로그인 식별자: 이메일, 사용자명 등 어떤 값인지 | **미정** | 이메일 인증/검증 여부 포함 |
-| 자격 증명 방식: 비밀번호, 외부 인증 등 | **미정** | 비밀번호 정책·해시 알고리즘·재설정 흐름 포함 |
-| 중복 가입·잘못된 자격 증명·잠긴 계정 오류 | **보완 필요** | 오류 코드와 HTTP 상태 매핑 미정 |
-| 세션의 발급, 서버 저장/폐기, 동시 로그인 정책 | **미정** | 영속성 기술 결정 필요 |
-| rate limit, 로그인 실패 제한, CSRF/CORS 정책 | **미정** | 전송 방식과 배포 구조 결정 후 정의 |
-| 프로필 필드와 개인정보 최소 수집 범위 | **미정** | 필요성 확정 전 개인 정보를 추가 수집하지 않음 |
+```json
+{
+  "user_id":"550e8400-e29b-41d4-a716-446655440000",
+  "expires_at":"2026-12-14T07:23:00Z",
+  "csrf_token":"<opaque-csrf-token>"
+}
+```
 
-비밀번호나 세션 자격 증명을 로그·문서·응답에 노출하지 않는다. **확정** 평문 비밀번호 저장은 하지 않으며, 자격 증명 저장 방식은 보안 설계에서 정한다. **보완 필요**
+브라우저에는 별도 `Set-Cookie: corplens_session=<opaque-token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`을 보낸다. 실제 토큰은 서버에서 생성한 난수이고 DB에는 SHA-256 이상의 단방향 hash만 둔다. 로컬 개발에서 Secure를 끄는 것은 개발 설정에만 적용한다.
+
+## 계정·자격 증명 규칙 기준안
+
+- 로그인 식별자는 이메일 하나다. 가입 시 앞뒤 공백 제거와 lowercase canonicalization으로 unique 비교한다. 원래 대소문자를 표시용으로 보존할 필요는 없으며 추가 개인 필드는 만들지 않는다.
+- 비밀번호 길이는 Unicode code point 기준 12–128자. 서버는 확인 입력과 일치 여부를 검증하고 `password_confirmation`은 저장하지 않는다. 조합문자 유형별 강제 규칙은 두지 않는다.
+- 비밀번호 저장은 Argon2id 단방향 hash로 한다. hash 파라미터는 구현 시 사용 라이브러리의 현재 권고값을 사용하고 설정/기록한다. 실제 자격 증명은 테스트 fixture에 넣지 않는다.
+- 가입 후 자동 로그인은 하지 않는다. 이메일 확인이 설정되지 않은 MVP에서는 재설정 기능을 비활성화한다. 공개 사용자 가입을 열기 전 이메일 소유 확인 정책을 활성화해야 한다.
+- 이메일 확인 token은 DB에 hash로 저장하고 24시간 유효·1회 사용으로 한다. 비밀번호 재설정 token은 hash 저장·30분 유효·1회 사용으로 한다. 두 token은 서로 교환해 쓸 수 없다.
+- 로그인 실패 응답은 사용자 없음/암호 불일치를 구분하지 않는다. 계정별 잠금보다 IP/계정 hash 기준 rate limiting을 우선 적용하며 임계값은 인프라 설정으로 관리한다.
+
+## 세션과 CSRF 계약
+
+- `sessions`: `id UUID`, `user_id`, `token_hash`, `created_at`, `last_seen_at`, `expires_at`, `revoked_at`, `user_agent_hash?` (IP 원문은 저장하지 않음).
+- 유휴 만료는 10분이다. 인증된 요청에서 `now >= expires_at`이면 `401`이며, 요청 성공 시 `last_seen_at=now`, `expires_at=now+10m`으로 sliding 갱신하고 응답의 `Set-Cookie Max-Age=600`도 갱신한다. 만료 시각은 서버가 판단한다.
+- 다중 기기 로그인은 허용한다. 로그아웃은 현재 세션만, reset과 계정 비활성화는 전체 세션을 revoke한다.
+- CSRF는 double-submit 방식이다. `GET /api/v1/auth/csrf`가 random token을 `corplens_csrf` (JS-readable, Secure, SameSite=Lax, host-only) cookie와 JSON body로 제공한다. 상태 변경 요청은 cookie 값과 `X-CSRF-Token` header 값의 일치를 확인한다. 로그인 성공 시 세션과 CSRF token을 교체한다. 모든 POST/PUT/DELETE에 적용한다.
+- 쿠키 CORS는 배포 origin allowlist와 credentials 설정을 사용한다. wildcard origin과 credentials를 함께 허용하지 않는다. TLS 종단 위치는 배포 ADR에서 정한다.
+
+## 구현 범위와 보안 요약
+
+- 1차 구현: signup/login/logout/me/csrf, 서버 세션, 사용자 자원 소유권 검사.
+- 다음 단계: 비밀번호 변경, 탈퇴 계정 비활성화.
+- 비밀번호 재설정은 이메일 소유확인과 메일 provider 연결 전 비활성화한다.
+- 이메일 외 불필요한 사용자 프로필을 수집하지 않는다. 비밀번호·세션 자격 증명은 로그·문서·응답에 노출하지 않고 평문 저장하지 않는다. **확정**
+- 사용자 생성 분석·초안·보고서의 삭제 또는 보존기간은 탈퇴 API와 분리된 정책 결정이다. 법적·운영 보존 요구 검토 전 삭제 동작을 임의로 약속하지 않는다. **미정**
 
 ## 범위 경계
 
-- 가입·기본 인증에 더해 기능 명세 초안의 비밀번호 변경/재설정 및 탈퇴를 추적하되, 상세 정책과 응답 계약은 사용자 결정 후 확정한다. **미정**
-- 기업 데이터/API 호출 권한과 분석 리소스별 접근 제어 정책은 사용자·데이터 저장 구조 결정 후 별도 보완한다. **미정**
-- API base path/version, CORS, TLS 종료 위치, CSRF 적용 방식은 서비스 배포 구조가 정해진 뒤 결정한다. **미정**
+- 외부 소셜 로그인, 역할 기반 권한, 다중 조직/테넌트는 MVP 범위 밖이다.
+- 사용자별 분석·초안·보고서는 `owner_user_id`로 접근을 분리한다. 접근하지 못하는 타 사용자 자원은 존재하지 않는 것처럼 `404`로 응답한다.
+- TLS 종단 위치와 허용 origin 도메인은 배포 구조 결정 뒤 환경별 설정으로 고정한다.
