@@ -5,6 +5,7 @@
 - 범위: 계정·인증 생명주기, 기업 재무지표 탐색, 분석·보고서 선택 흐름
 - 토의: Cursor와 2차 설계 토의. 제안은 확정 정책과 구분해 표시함.
 - 기준: [MVP 범위](mvp-scope.md), [재무지표 산식](financial-metrics.md), [API 목차](adr/api/README.md), [인증 API 초안](adr/api/07-authentication-api.md), [분석 책임 경계](adr/0001-analysis-evidence-and-calculation-boundary.md)
+- API 연결표: [기능 명세 ↔ API 연결 및 예상 결과](adr/api/README.md#기능-명세-api-연결)
 
 이 문서는 화면과 사용자 동작을 구체화하기 위한 기능 초안이다. **확정**은 기존 결정·요구사항을 가리키며, **제안**과 **미정**은 아직 사용자 승인을 받지 않은 항목이다. 이 문서만으로 인증 구현 방식이나 데이터 보존 정책이 확정되지는 않는다.
 
