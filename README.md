@@ -27,6 +27,7 @@
 - [파트별 API 명세 초안](docs/adr/api/README.md) — 구현 전 논리 계약이며 확정되지 않은 항목을 상태 태그로 표시합니다.
 - [ADR 0009: MVP 내부 API와 백엔드 구조](docs/adr/0009-modular-monolith-api-architecture.md) — Spring Boot 모듈형 모놀리스, 모듈 책임, 실행·저장·검증 기준
 - [ADR 0010: MVP 재무지표 검증 게이트](docs/adr/0010-mvp-financial-metric-validation-gates.md) — 표본 검증 상태와 지표별 제공 조건
+- [ADR 0011: 데이터베이스 ERD와 영속성 경계](docs/adr/0011-database-erd-and-persistence-boundaries.md) — 분석/snapshot 분리와 도메인 테이블 제안 (**검토용 초안**)
 
 ## 백엔드 로컬 실행
 

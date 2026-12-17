@@ -124,6 +124,8 @@ docs/
 
 모든 사용자별 분석/초안/보고서 조회에서 `owner_user_id` 조건을 서버에서 강제한다. 공용 기업·공시 원자료의 조회가 사용자 소유 분석 데이터 권한 검사를 우회하게 만들지 않는다.
 
+위 표는 논리적 데이터 소유권 기준이다. PostgreSQL 테이블·FK와 분석 컨테이너/snapshot 분리는 검토 중인 [ADR 0011 ERD 제안](0011-database-erd-and-persistence-boundaries.md)에 두며, 별도 승인이 완료되기 전에는 기존 API의 `analysis_id` 계약을 변경된 것으로 간주하지 않는다.
+
 ## 트랜잭션·외부 연결
 
 - 외부 DART 요청 중 DB 트랜잭션을 열린 채 유지하지 않는다. 요청 전 `ingest_run=running` 생성, 각 성공 페이지/세트 저장, 마지막에 `succeeded|partial|failed`와 counts 갱신.
