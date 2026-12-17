@@ -4,6 +4,7 @@
 - 적용 범위: 출처가 추적되는 재무 입력을 정규화하고 승인된 산식으로 계산
 - 내부 API 경로/메서드: [v1 요청·응답 계약 기준안](#내부-v1-요청응답-계약-기준안)
 - 영속성 구현: [ADR 0009](../0009-modular-monolith-api-architecture.md)의 기준안, 아직 미구현
+- ERD 제안: [ADR 0011](../0011-database-erd-and-persistence-boundaries.md). `metric_results`를 불변 `snapshot_id`에 귀속하는 방안이며 API 응답 계약은 검토 전
 - 기능 명세 연결: [지표 탐색·비교 UI](../../functional-spec-draft.md#4-지표-탐색비교-ui)
 - API 구현 상태: **미구현 (초안)**. 아래 산식/결과 상태의 원칙 채택과 실행 가능한 계산 엔드포인트 구현은 서로 다른 상태다.
 
@@ -64,7 +65,7 @@
 
 MVP 실행 기준과 지표별 데이터 승인 게이트는 [ADR 0010](../0010-mvp-financial-metric-validation-gates.md) 및 [재무지표 검산 기록](../../financial-metric-verification.md)을 따른다. 산식 채택이 표본 밖 모든 원계정의 자동 매핑 승인을 의미하지 않는다.
 
-제품 지표 집합과 기본 산식은 [재무지표 채택 및 산식](../financial-metrics.md)과 [ADR 0003](../0003-corporate-analysis-metric-set.md)에서 채택했다. 아래 상태는 지표를 제품 범위로 선택했는지가 아니라 **표본 계정 매핑과 코드 검증 진행 상태**를 뜻한다.
+제품 지표 집합과 기본 산식은 [재무지표 채택 및 산식](../../financial-metrics.md)과 [ADR 0003](../0003-corporate-analysis-metric-set.md)에서 채택했다. 아래 상태는 지표를 제품 범위로 선택했는지가 아니라 **표본 계정 매핑과 코드 검증 진행 상태**를 뜻한다.
 
 | 지표 | 채택 산식 | 핵심 입력 | 상태 |
 |---|---|---|---|

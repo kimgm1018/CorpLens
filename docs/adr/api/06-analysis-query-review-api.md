@@ -7,6 +7,7 @@
 - 적용 범위: 기업·기간·회계 범위에 따른 MVP 분석 결과 조회와 고정 표본의 사람 검토 기록
 - 내부 v1 경로와 ID 형식: [계약 기준안](#내부-v1-요청응답-계약-기준안); 사용자/분석 ID는 UUID
 - 저장 구조 기준안: [ADR 0009](../0009-modular-monolith-api-architecture.md); 검토 기록 스키마는 후속
+- ERD 제안: [ADR 0011](../0011-database-erd-and-persistence-boundaries.md). 여기서 `analysis_id`를 요청 컨테이너, `snapshot_id`를 불변 계산 기준으로 나누는 안을 검토 중이며, 이 구분은 아직 v1 API 계약에 반영되지 않았다.
 
 ## API 목록
 
