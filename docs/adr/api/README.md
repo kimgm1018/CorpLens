@@ -218,7 +218,7 @@ HTTP 200은 요청 처리가 정상 종료됐음을 뜻한다. 값이 없거나 
 | 공통 오류 응답과 재시도 규칙 | v1 기준안 | ErrorBody와 HTTP mapping은 위 표. 제공처 timeout/retry 횟수는 구현 시 정함 |
 | DB 스키마와 API 간 영속성 | v1 기준안 | 논리 자원/소유 모듈은 ADR 0009; 세부 migration DDL은 구현 시 확정 |
 | Agent 공급자/SDK, 모델 및 도구 호출 경계 | **미정** | 프레임워크 미선정 |
-| OpenAPI 산출물 | v1 기준안 | FastAPI에서 생성되는 OpenAPI JSON; 파트 Markdown은 상세 설명 문서 |
+| OpenAPI 산출물 | v1 기준안 | Springdoc이 런타임 생성하는 OpenAPI JSON(`/v3/api-docs`); 파트 Markdown은 상세 설명 문서 |
 | 분석 조회 합성 | **기준안 수립** | `POST /analyses` snapshot + `GET /analyses/{id}` |
 | 사람 검토 기록 | **후속** | 현재 평가 요구와 검토자 스키마 정의 전까지 1차 API에서 제외 |
 
