@@ -92,7 +92,7 @@ docs/
 - 목록은 `limit` 기본 20, 허용 범위 1–100, `offset` 기본 0을 사용한다. 반환 객체에는 `items`, `limit`, `offset`, `total`을 둔다. 대규모 공시 목록에서 성능 문제가 측정되면 cursor 방식으로 변경한다.
 - 외부 수집, 분석 생성, 초안·보고서 작업은 `Idempotency-Key`가 필수다. 사용자·경로·키·body hash를 24시간 저장하며 동일 body 재전송은 기존 응답을 반환하고, 같은 키에 다른 body는 `409 IDEMPOTENCY_KEY_REUSED`다.
 - API 오류 본문은 Spring `ProblemDetail` 기반 RFC 9457 형식을 사용하고 `code`, `requestId` 확장 필드를 포함한다. 요청 ID는 `X-Request-Id`로 전달하며 허용 형식 밖의 요청 ID는 서버가 새 UUID로 대체한다.
-- Springdoc OpenAPI 3을 사용해 `/v3/api-docs` JSON과 `/swagger-ui.html`을 제공한다. 공개 계약의 상세 설명과 결정 상태는 파트별 Markdown 명세를 기준으로 유지한다.
+- Springdoc OpenAPI 3을 사용해 `/v3/api-docs` JSON과 `/swagger-ui.html`을 제공한다. Swagger에는 현재 구현된 컨트롤러만 노출하고, 각 동작에 한국어 설명·요청/응답 예시·성공 및 주요 오류 응답을 어노테이션으로 기록한다. 미구현 API의 계약·예시는 파트별 Markdown 명세에 유지하며, 구현되기 전에는 Swagger의 실행 가능한 API처럼 표시하지 않는다. 사용 안내는 [Swagger UI 사용 안내](../swagger-api-guide.md)를 따른다.
 
 ## 인증 기본안
 
