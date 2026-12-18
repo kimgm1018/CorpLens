@@ -23,7 +23,7 @@
 | 비밀번호 재설정 요청 | `POST /api/v1/auth/password-reset-requests` | 이메일 | 메일 활성 시 계정 무관 접수 결과 | 메일/소유 확인 준비 전 비활성 |
 | 비밀번호 재설정 완료 | `POST /api/v1/auth/password-resets` | 1회 token·새 암호 | 암호 변경·전체 세션 폐기 | v1 기준안, 이메일 게이트 |
 | 비밀번호 변경 | `PUT /api/v1/auth/me/password` | 현재·새 암호 | 암호 변경·현재 외 세션 폐기 | v1 기준안 |
-| 회원 탈퇴/계정 비활성화 | `DELETE /api/v1/auth/me` | 현재 암호·명시 확인 | 계정 disabled·전체 세션 폐기 | 데이터 보존은 미정 |
+| 회원 탈퇴/계정 비활성화 | `DELETE /api/v1/auth/me` | 현재 암호·명시 확인 | 계정 disabled·전체 세션 폐기 | 보고서/HWPX 및 연결 초안은 접근 즉시 차단, 7일 후 정리; 재가입·복구 미정 |
 
 ## 내부 v1 인증 API 계약 기준안
 
@@ -41,7 +41,7 @@
 | `POST` | `/api/v1/auth/password-reset-requests` | 없음 + CSRF | `{email}` | 메일 설정/소유확인 활성 시 `202 {message}`; 계정 여부와 무관한 동일 메시지 | 기능 비활성 환경은 `503 FEATURE_UNAVAILABLE`; 실제 발송을 가장하지 않음 |
 | `POST` | `/api/v1/auth/password-resets` | reset token + CSRF | `{token,new_password}` | `204`; 토큰 1회 소비, 전체 세션 폐기 | 무효/만료/재사용 `422 INVALID_RESET_TOKEN` |
 | `PUT` | `/api/v1/auth/me/password` | 세션 + CSRF | `{current_password,new_password}` | `204`; 다른 세션 폐기, 현재 세션 유지 | 현재 암호 불일치 `401`; 형식 오류 `422` |
-| `DELETE` | `/api/v1/auth/me` | 세션 + CSRF | `{current_password,confirmation:"DELETE"}` | `204`; 계정 disabled, 전 세션 폐기 | 암호 불일치 `401`; 보존·삭제 행위는 현재 응답에서 확정하지 않음 |
+| `DELETE` | `/api/v1/auth/me` | 세션 + CSRF | `{current_password,confirmation:"DELETE"}` | `204`; 계정 disabled, 전 세션 폐기, 보고서 접근 차단 및 7일 purge 예약 | 암호 불일치 `401`; 동일 이메일 재가입·삭제 철회는 미정 |
 
 ### 인증 예시
 
@@ -69,7 +69,7 @@
 
 ## 계정·자격 증명 규칙 기준안
 
-- 로그인 식별자는 이메일 하나다. 가입 시 앞뒤 공백 제거와 lowercase canonicalization으로 unique 비교한다. 원래 대소문자를 표시용으로 보존할 필요는 없으며 추가 개인 필드는 만들지 않는다.
+- 로그인 식별자는 이메일 하나다. 가입 시 앞뒤 공백 제거와 lowercase canonicalization으로 아직 해제되지 않은 이메일 간 unique 비교를 한다. 탈퇴 계정의 이메일 해제 시점은 미정이고, 해제 동작은 별도 정책 승인 전 실행하지 않는다. 원래 대소문자를 표시용으로 보존할 필요는 없으며 추가 개인 필드는 만들지 않는다.
 - 비밀번호 길이는 Unicode code point 기준 12–128자. 서버는 확인 입력과 일치 여부를 검증하고 `password_confirmation`은 저장하지 않는다. 조합문자 유형별 강제 규칙은 두지 않는다.
 - 비밀번호 저장은 Argon2id 단방향 hash로 한다. hash 파라미터는 구현 시 사용 라이브러리의 현재 권고값을 사용하고 설정/기록한다. 실제 자격 증명은 테스트 fixture에 넣지 않는다.
 - 가입 후 자동 로그인은 하지 않는다. 이메일 확인이 설정되지 않은 MVP에서는 재설정 기능을 비활성화한다. 공개 사용자 가입을 열기 전 이메일 소유 확인 정책을 활성화해야 한다.
@@ -90,7 +90,9 @@
 - 다음 단계: 비밀번호 변경, 탈퇴 계정 비활성화.
 - 비밀번호 재설정은 이메일 소유확인과 메일 provider 연결 전 비활성화한다.
 - 이메일 외 불필요한 사용자 프로필을 수집하지 않는다. 비밀번호·세션 자격 증명은 로그·문서·응답에 노출하지 않고 평문 저장하지 않는다. **확정**
-- 사용자 생성 분석·초안·보고서의 삭제 또는 보존기간은 탈퇴 API와 분리된 정책 결정이다. 법적·운영 보존 요구 검토 전 삭제 동작을 임의로 약속하지 않는다. **미정**
+- **승인 정책:** 탈퇴 요청을 접수하면 접근을 즉시 막고, 생성된 HWPX 보고서와 report version 및 그 보고서에만 사용된 draft content를 요청 7일 뒤 정리한다. object storage 삭제 실패는 재시도 대상으로 남긴다. 공유 DART 원자료는 유지한다.
+- 재가입 이메일 해제 시점, 탈퇴 철회, 기존 UUID/분석/보고서 복구는 **미정**이다. 이메일 unique release와 purge worker는 스키마 기반만 설계하며 실제 자동 동작은 미구현이다.
+- 분석·snapshot 및 보고서 외 draft/job의 보존 기간은 이번 7일 정책에 포함하지 않는다. **미정**
 
 ## 범위 경계
 

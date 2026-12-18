@@ -2,9 +2,9 @@
 
 - 상태: 초안
 - 적용 범위: 검증된 분석 결과를 사람이 확인 가능한 보고서로 출력
-- 선택 형식: 한국어 HWPX 초안. [보고서 생성 결정](../../report-generation.md)에 따라 도구 방향은 채택됐으나 CorpLens 연동과 양식 검증은 미완료
+- 선택 형식: MVP는 한국어 HWPX만 생성·보관. [보고서 생성 결정](../../report-generation.md)에 따라 형식을 채택했으며 CorpLens 연동과 양식 검증은 미완료
 - 내부 v1 경로·job·다운로드 계약: [요청·응답 기준안](#내부-v1-요청응답-계약-기준안)
-- 파일 저장/보존과 장기 실행 구조: [ADR 0009](../0009-modular-monolith-api-architecture.md) 기준안; 제품 보존 기간은 **미정**
+- 파일 저장 provider는 **미정**이며 파일 본문은 DB 외부에 저장한다. 탈퇴 요청 시 보고서와 해당 draft content는 즉시 접근을 차단하고 7일 후 정리한다 ([ADR 0011](../0011-database-erd-and-persistence-boundaries.md)). 삭제 worker는 **미구현**
 - 기능 명세 연결: [분석 초안·보고서 흐름](../../functional-spec-draft.md#5-분석-초안보고서-흐름)
 - 문서 계약 상태와 구현 상태는 별개이며 CorpLens 내부 보고서 API는 현재 **미구현 (초안)**이다.
 
@@ -55,6 +55,15 @@
 
 HWPX 생성 오류는 job의 `FAILED` 상태와 안전한 오류 코드로 전달한다. 보고서 MIME/다운로드 이름은 생성기에 지정하며 한글 파일명 처리를 포함한다. 웹 렌더링은 `rhwp`의 샘플 호환성·라이선스 검토 후 별도 결정이고 이 API의 HWPX 생성 성공과 분리한다.
 
+## 탈퇴 후 보고서 정리
+
+- 탈퇴 요청이 접수되면 계정을 즉시 비활성화하고 모든 인증 세션을 폐기해 보고서 접근을 막는다.
+- 사용자 소유 `reports`와 연결된 보고서용 draft에 요청 시각 + 7일의 `purge_after`를 기록한다. 이 시각은 계정 복구 허용 기간으로 정의하지 않는다.
+- 정리 worker는 HWPX object 삭제를 먼저 시도한다. 실패하면 artifact를 `DELETE_PENDING`으로 두고 다음 재시도 시각을 기록한다. 삭제 성공 후 artifact 행, report version 및 report 행을 실제 삭제한다. draft는 purge 대상 보고서가 더 이상 참조하지 않을 때 실제 삭제한다. 같은 draft를 여러 보고서가 참조하면 그 보고서 purge가 모두 끝날 때까지 유지한다.
+- 공용 `companies`, DART `disclosures`, `financial_raw_rows`는 사용자 탈퇴 때문에 삭제하지 않는다. 사용자 관련 Redis cache가 향후 추가되면 탈퇴 시 즉시 무효화한다.
+- 동일 이메일 재가입, 탈퇴 철회 및 기존 계정/보고서 복구 동작은 **미정**이며 이 문서의 삭제 기준만으로 동작을 제공하지 않는다.
+- Flyway 스키마는 정리 시각과 재시도 상태를 저장할 기반만 둔다. 실제 object storage 연동·예약 실행·재시도는 구현되지 않았다.
+
 ## 기능 명세 연결과 예상 결과
 
 | 사용자 흐름 | 요청/연결 API | 예상 결과 | 주요 예외 상태 | 문서 상태 | 구현 상태 |
@@ -90,7 +99,9 @@ MCP 도구의 구체 호출명·입력 스키마, CorpLens Agent SDK 연결 방�
 |---|---|
 | 보고서 생성 | `202` DB-backed Job 기준안 |
 | HWPX 문서 반환 | 인증된 다운로드 endpoint가 파일 streaming; 내부 저장경로는 노출 금지 |
-| 보고서/분석 버전 불변성, 재생성 및 보존 기간 | **미정** |
+| report ID는 논리 자원, 각 재생성은 immutable `report_version_id`; 탈퇴 요청 후 7일 정리 | **MVP 기준 확정** |
+| 분석/snapshot/draft 중 보고서 외 사용자 데이터의 보존·삭제 범위 | **미정** |
+| object storage provider와 운영 백업 정책 | **미정** |
 | 템플릿, 섹션 구조, 시각 스타일 및 인쇄 규칙 | **미정** |
 | 다운로드 권한과 인증 방식 | 세션 인증 및 report owner 확인 기준안 |
 | 웹 열람 라이브러리 최종 채택과 샘플 문서 호환성 | **보완 필요** — 조사 후보는 [ADR 0008](../0008-free-hwpx-web-viewer-evaluation.md) 참조 |
